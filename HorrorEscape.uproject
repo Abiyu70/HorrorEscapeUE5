@@ -1,0 +1,9 @@
+{
+  "FileVersion": 3,
+  "EngineAssociation": "5.4",
+  "Category": "Games",
+  "Description": "Five-day first-person horror escape game starter project",
+  "Modules": [
+    { "Name": "HorrorEscape", "Type": "Runtime", "LoadingPhase": "Default" }
+  ]
+}
