@@ -43,7 +43,11 @@ function updateHud(){$('day').textContent='DAY '+day+' · '+levelNames[day-1];$(
 function say(t){$('message').textContent=t;setTimeout(()=>{$('message').textContent=''},2800)}
 function save(){localStorage.setItem('horrorEscapeSave',JSON.stringify({day,health,items}))}
 function interact(){if(!near)return;const n=near;
-if(n.kind==='puzzle'){let answer=prompt(n.name+'\n'+n.desc+'\nEnter your answer:');if(answer===null)return;let a=answer.trim().toLowerCase();let ok=(day===1&&a==='379')||(day===2&&['moon-eye-crown','moon eye crown','moon,eye,crown'].includes(a))||(day===3&&['blue-amber-blue','blue amber blue','bab'].includes(a))||(day===4&&['gear','insert gear','turn gear'].includes(a))||(day===5&&['two seals','seals','both'].includes(a));if(ok){solved=true;say('The mechanism groans open. Find the exit.');updateHud();save()}else{say('Wrong. The room answers with a distant scrape.');health-=8;updateHud()}return}
+if(n.kind==='puzzle'){
+const required={1:['Brass study key'],2:['Ancient book'],3:['Blue sample','Amber sample'],4:['Rusty gear'],5:['Ritual seal I','Ritual seal II']}[day]||[];
+const missing=required.filter(x=>!items.includes(x));
+if(missing.length){say('You still need: '+missing.join(' and ')+'.');return}
+let answer=prompt(n.name+'\n'+n.desc+'\nEnter your answer:');if(answer===null)return;let a=answer.trim().toLowerCase();let ok=(day===1&&a==='379')||(day===2&&['moon-eye-crown','moon eye crown','moon,eye,crown'].includes(a))||(day===3&&['blue-amber-blue','blue amber blue','bab'].includes(a))||(day===4&&['gear','insert gear','turn gear'].includes(a))||(day===5&&['two seals','seals','both'].includes(a));if(ok){solved=true;say('The mechanism groans open. Find the exit.');updateHud();save()}else{say('Wrong. The room answers with a distant scrape.');health=Math.max(0,health-8);updateHud();if(health===0){paused=true;$('endtitle').textContent='YOU WERE FOUND';$('enddesc').textContent='The estate has taken you. Retry this night.';$('continue').textContent='RETRY NIGHT';$('end').classList.remove('hidden')}}return}
 if(!items.includes(n.name)){items.push(n.name);say(n.desc);scene.remove(n.mesh);interactables=interactables.filter(x=>x!==n);updateHud();save()}
 }
 function nextDay(){if(day===5){$('endtitle').textContent='YOU ESCAPED';$('enddesc').textContent='The doors open behind you. The thing inside the estate is still awake.';$('continue').textContent='PLAY AGAIN';$('end').classList.remove('hidden');return}day++;health=Math.min(100,health+20);items=[];build();say('A new night begins.')}
