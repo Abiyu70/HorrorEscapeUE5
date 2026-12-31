@@ -20,7 +20,7 @@ const wall=mat(0x34302d),floorMat=mat(0x252321),wood=mat(0x39251b),dark=mat(0x11
 let room=[],interactables=[],enemy=null,day=1,health=100,keys={},yaw=0,pitch=0,flash=true,paused=true,near=null,items=[],solved=false,enemyClock=0,damageClock=0;
 const levelNames=['MANSION','SECRET LIBRARY','ABANDONED LAB','UNDERGROUND CELLAR','FINAL RITUAL'];
 const objectives=['Find the study key and unlock the combination lock.','Find the ancient book and solve the symbol sequence.','Collect the samples and activate the chemical sequence.','Find the gear and operate the cellar mechanism.','Activate the ritual seals and escape the presence.'];
-function box(x,y,z,w,h,d,material,group=scene){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;group.add(o);return o}
+function box(x,y,z,w,h,d,material,group=scene){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;group.add(o);if(group===scene)room.push(o);return o}
 function clear(){for(const o of room)scene.remove(o);room=[];interactables=[];if(enemy){scene.remove(enemy);enemy=null}}
 function addObj(name,x,z,kind,desc){const o=new THREE.Mesh(new THREE.OctahedronGeometry(.28,0),glow);o.position.set(x,.9,z);o.castShadow=true;scene.add(o);room.push(o);interactables.push({mesh:o,name,kind,desc});}
 function build(){
