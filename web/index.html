@@ -10,11 +10,11 @@
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 const $=id=>document.getElementById(id);
-const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;document.body.prepend(renderer.domElement);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.45));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;document.body.prepend(renderer.domElement);
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x080a0d);scene.fog=new THREE.FogExp2(0x080a0d,.035);
 const camera=new THREE.PerspectiveCamera(74,innerWidth/innerHeight,.08,100);camera.position.set(0,1.65,6);
 const hemi=new THREE.HemisphereLight(0x8995a7,0x100b09,.48);scene.add(hemi);
-const torch=new THREE.SpotLight(0xffe4bd,72,25,Math.PI/7,.48,1.35);torch.castShadow=true;scene.add(torch,torch.target);
+const torch=new THREE.SpotLight(0xffe4bd,82,28,Math.PI/7,.42,1.25);torch.castShadow=true;scene.add(torch,torch.target);
 const clock=new THREE.Clock(),V=(x,y,z)=>new THREE.Vector3(x,y,z);
 const mat=(c,r=.82,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
 const M={stone:mat(0x34312e,.98),stone2:mat(0x24272a,.96),wood:mat(0x382317,.8),wood2:mat(0x563722,.74),dark:mat(0x101216,.9),metal:mat(0x41474a,.38,.72),gold:mat(0x927344,.32,.65),cloth:mat(0x292326,.98),red:mat(0x421817,.85),glow:new THREE.MeshStandardMaterial({color:0xe6c47d,emissive:0xa75a1b,emissiveIntensity:1.7}),blue:new THREE.MeshStandardMaterial({color:0x5b9ac0,emissive:0x164d8b,emissiveIntensity:1.4}),amber:new THREE.MeshStandardMaterial({color:0xd49a45,emissive:0x8b4210,emissiveIntensity:1.3})};
@@ -22,7 +22,7 @@ function texture(base,kind){const c=document.createElement('canvas');c.width=c.h
 if(kind==='stone'){for(let i=0;i<3600;i++){let a=.02+rnd()*.12;g.fillStyle=rnd()>.5?'rgba(220,205,180,'+a+')':'rgba(0,0,0,'+a+')';g.fillRect(rnd()*512,rnd()*512,1+rnd()*5,1+rnd()*3)}for(let y=0;y<512;y+=128){g.strokeStyle='#09090988';g.lineWidth=4;g.beginPath();g.moveTo(0,y);g.lineTo(512,y+rnd()*14);g.stroke()}}
 if(kind==='wood'){for(let y=0;y<512;y+=64){g.fillStyle='#08040266';g.fillRect(0,y,512,3);for(let j=0;j<22;j++){let yy=y+rnd()*60;g.strokeStyle='rgba(209,153,91,'+(.035+rnd()*.13)+')';g.lineWidth=1+rnd()*2;g.beginPath();g.moveTo(0,yy);g.bezierCurveTo(130,yy-8,340,yy+9,512,yy-2);g.stroke()}}}
 const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(3,3);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=renderer.capabilities.getMaxAnisotropy();return t}
-const wallMat=new THREE.MeshStandardMaterial({map:texture('#39332e','stone'),roughness:.97}),woodMat=new THREE.MeshStandardMaterial({map:texture('#49301e','wood'),roughness:.82});
+const stoneTex=texture('#39332e','stone'),woodTex=texture('#49301e','wood');const wallMat=new THREE.MeshStandardMaterial({map:stoneTex,bumpMap:stoneTex,bumpScale:.075,roughness:.98}),woodMat=new THREE.MeshStandardMaterial({map:woodTex,bumpMap:woodTex,bumpScale:.045,roughness:.86});
 let room=[],interactables=[],colliders=[],enemy=null,day=1,health=100,keys={},yaw=0,pitch=0,flash=true,paused=true,near=null,items=[],solved=false,enemyClock=0,damageClock=0,stickX=0,stickY=0;
 const levelNames=['HAUNTED MANSION','SECRET LIBRARY','ABANDONED LABORATORY','UNDERGROUND CELLAR','FINAL RITUAL'];
 const objectives=['Find the study key and unlock the combination lock.','Find the ancient book and solve the symbol sequence.','Collect the samples and activate the chemical sequence.','Find the gear and operate the cellar mechanism.','Activate both ritual seals and escape the presence.'];
@@ -67,7 +67,84 @@ for(let i=0;i<6;i++){let b=box(-7+i*2.8,3,-8,.22,4,.22,M.wood2);b.rotation.z=(i%
 light(0,5,0,0xff382b,3.2,14);light(-7,2,0,0x6a0c17,1.6,8);furniture();
 }}
 function clear(){for(const o of room)scene.remove(o);room=[];interactables=[];colliders=[];enemy=null}
-function build(){clear();scene.background=new THREE.Color(day===5?0x100609:day===3?0x080d13:0x080a0d);scene.fog=new THREE.FogExp2(day===5?0x18060a:day===3?0x0b1118:0x080a0d,.034);makeRoom();buildArchitecture();
+
+function trimBox(x,y,z,w,h,d,material=M.gold){return box(x,y,z,w,h,d,material)}
+function addFrame(x,y,z,w,h,material=M.gold){
+  box(x-w/2,y,z,.11,h,.16,material);box(x+w/2,y,z,.11,h,.16,material);
+  box(x,y+h/2,z,w,.11,.16,material);box(x,y-h/2,z,w,.11,.16,material);
+}
+function addPainting(x,y,z,w,h,tint){
+  const frame=mat(0x80623b,.42,.55),canvas=mat(tint,.96);
+  addFrame(x,y,z,w,h,frame);
+  const art=box(x,y,z-.095,w-.22,h-.22,.035,canvas);
+  art.castShadow=false;
+  const motif=new THREE.Mesh(new THREE.TorusGeometry(Math.min(w,h)*.19,.035,8,24),M.gold);
+  motif.position.set(x,y,z-.13);add(motif);
+}
+function addChandelier(){
+  const chain=cylinder(0,5.8,-1,.045,.045,1.2,M.metal,8);
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(1.25,.09,10,40),M.gold);
+  ring.rotation.x=Math.PI/2;ring.position.set(0,5.05,-1);add(ring);
+  for(let i=0;i<8;i++){const a=i*Math.PI/4,x=Math.cos(a)*1.25,z=-1+Math.sin(a)*1.25;
+    cylinder(x,4.88,z,.055,.055,.34,M.gold,8);candle(x,5.12,z)}
+  light(0,4.8,-1,0xffbd73,1.6,11);
+}
+function addStainedGlass(x,z){
+  box(x,3.2,z,.12,3.6,.22,M.wood2);
+  for(let i=0;i<3;i++)for(let j=0;j<4;j++){
+    const c=[0x274a59,0x633b3a,0x8b7143,0x283a51][(i+j)%4];
+    const pane=new THREE.Mesh(new THREE.BoxGeometry(.055,.72,.08),new THREE.MeshBasicMaterial({color:c}));
+    pane.position.set(x-.48+i*.48,1.95+j*.78,z-.14);add(pane);
+  }
+  addFrame(x,3.2,z-.04,1.55,3.5,M.gold);
+}
+function addPipe(x1,y1,z1,x2,y2,z2,r=.075){
+  const a=V(x1,y1,z1),b=V(x2,y2,z2),d=b.clone().sub(a);
+  const mesh=new THREE.Mesh(new THREE.CylinderGeometry(r,r,d.length(),10),M.metal);
+  mesh.position.copy(a.add(b).multiplyScalar(.5));mesh.quaternion.setFromUnitVectors(V(0,1,0),d.normalize());add(mesh);
+  const joint=new THREE.Mesh(new THREE.SphereGeometry(r*1.65,10,8),M.gold);joint.position.set(x2,y2,z2);add(joint);
+}
+function addDustField(){
+  const count=260,positions=new Float32Array(count*3);
+  for(let i=0;i<count;i++){positions[i*3]=(Math.random()-.5)*18;positions[i*3+1]=.4+Math.random()*5.5;positions[i*3+2]=(Math.random()-.5)*18}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(positions,3));
+  const p=new THREE.Points(g,new THREE.PointsMaterial({color:0xc9b99a,size:.035,transparent:true,opacity:.23,depthWrite:false}));
+  p.userData.dust=true;add(p);
+}
+function addDetailPass(){
+  // Architectural trim, floor joints and ceiling structure give each room readable scale.
+  for(let z=-8;z<=8;z+=4){box(0,.12,z,19.2,.08,.08,M.wood2);box(0,6.35,z,19.2,.12,.12,M.wood2)}
+  for(let x=-8;x<=8;x+=4){box(x,.12,0,.08,.08,19.2,M.wood2);box(x,6.35,0,.12,.12,19.2,M.wood2)}
+  for(let x=-8;x<=8;x+=4)box(x,6.55,0,.16,.18,19,M.wood2);
+  if(day===1){
+    addChandelier();addStainedGlass(-8.9,-8.65);addPainting(-8.9,3.1,-2,1.25,2.0,0x292d31);
+    addPainting(8.9,3.1,-2,1.25,2.0,0x3b2421);
+    for(let z=-6;z<=6;z+=3){box(-9.1,2.1,z,.16,4.2,.22,M.gold);box(9.1,2.1,z,.16,4.2,.22,M.gold)}
+  }else if(day===2){
+    for(let z of [-6,-2,2,6]){box(-8.8,3,z,.25,5,.5,M.wood2);box(8.8,3,z,.25,5,.5,M.wood2)}
+    for(let x of [-7,-3,1,5]){addPipe(x,5.7,-8.5,x,5.7,8.5,.035)}
+    // Ladder rails and rungs along the west book wall.
+    for(let x of [-7.6,-6.5])box(x,1.8,-7,.09,3.6,.12,M.gold);
+    for(let y=.35;y<3.5;y+=.42)box(-7.05,y,-7,.95,.055,.13,M.wood2);
+    addPainting(0,4.3,-9.35,2.3,1.3,0x1a2029);
+  }else if(day===3){
+    for(let z=-7;z<=7;z+=3){addPipe(-8.5,5.7,z,8.5,5.7,z,.09);addPipe(-8.5,5.45,z,8.5,5.45,z,.035)}
+    for(let x of [-8,8])for(let z of [-6,-2,2,6]){box(x,3,z,.12,5,.12,M.metal);light(x,4,z,0x4c8fb8,.18,3)}
+    for(let x=-6;x<=6;x+=3){box(x,3.3,-9.15,1.2,.75,.12,M.dark);box(x,3.3,-9.05,1,.55,.035,M.blue)}
+  }else if(day===4){
+    for(let x=-8;x<=8;x+=2.6){box(x,5.7,0,.12,.16,18,M.wood2);addPipe(x,5.2,-8,x,5.2,8,.045)}
+    for(let i=0;i<6;i++){const chain=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,2.4,6),M.metal);chain.position.set(-7+i*2.8,4.8,-7);add(chain)}
+    for(let z=-6;z<=6;z+=3){box(-9.3,2.2,z,.18,4.4,.18,M.gold);box(9.3,2.2,z,.18,4.4,.18,M.gold)}
+  }else{
+    const ring1=new THREE.Mesh(new THREE.TorusGeometry(4.8,.055,8,96),M.red);ring1.rotation.x=Math.PI/2;ring1.position.y=.08;add(ring1);
+    const ring2=new THREE.Mesh(new THREE.TorusGeometry(5.5,.045,8,96),M.gold);ring2.rotation.x=Math.PI/2;ring2.position.y=.09;add(ring2);
+    for(let i=0;i<16;i++){const a=i*Math.PI/8,x=Math.cos(a)*4.8,z=Math.sin(a)*4.8;
+      const rune=box(x,.16,z,.12,.035,.75,M.gold);rune.rotation.y=-a}
+    for(let x of [-8,8])for(let z of [-6,0,6]){cylinder(x,1.1,z,.38,.48,2.2,M.dark,10);candle(x,2.35,z)}
+  }
+}
+
+function build(){clear();scene.background=new THREE.Color(day===5?0x100609:day===3?0x080d13:0x080a0d);scene.fog=new THREE.FogExp2(day===5?0x18060a:day===3?0x0b1118:0x080a0d,.034);makeRoom();buildArchitecture();addDetailPass();addDustField();
 if(day===1){addItem('Brass study key',-7,5,'key','A cold brass key from the study.');addItem('Study combination lock',7,-6,'puzzle','Three digits are scratched into the lock: 3 - 7 - 9.')}
 if(day===2){addItem('Ancient book',-7,-2,'book','A leather-bound book with a moon, eye and crown pressed into its cover.');addItem('Symbol bookshelf',6,4,'puzzle','Arrange the symbols in the correct order: moon, eye, crown.')}
 if(day===3){addItem('Blue sample',-7,5,'sample','A sealed vial of blue compound.',M.blue);addItem('Amber sample',-1,-6,'sample','A sealed vial of amber compound.',M.amber);addItem('Mixing console',7,3,'puzzle','The lab notes specify BLUE, AMBER, BLUE.')}
@@ -82,7 +159,7 @@ function interact(){if(!near)return;const n=near;if(n.kind==='puzzle'){const req
 function nextDay(){if(day===5){$('endtitle').textContent='YOU ESCAPED';$('enddesc').textContent='The estate doors open. Behind you, something is still awake.';$('continue').textContent='PLAY AGAIN';$('end').classList.remove('hidden');return}day++;health=Math.min(100,health+20);items=[];build();say('A new location waits below.')}
 function blocked(x,z){if(Math.abs(x)>8.7||Math.abs(z)>8.7)return true;return colliders.some(c=>Math.abs(x-c.x)<c.w/2+.34&&Math.abs(z-c.z)<c.d/2+.34)}
 function move(dt){let f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0),s=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0);if(stickY)f=-stickY;if(stickX)s=stickX;let v=V(s,0,-f);if(v.lengthSq()){v.normalize().applyAxisAngle(V(0,1,0),yaw);let nx=camera.position.x+v.x*dt*2.75,nz=camera.position.z+v.z*dt*2.75;if(!blocked(nx,camera.position.z))camera.position.x=nx;if(!blocked(camera.position.x,nz))camera.position.z=nz}camera.position.y=1.65}
-function loop(){requestAnimationFrame(loop);let dt=Math.min(clock.getDelta(),.04);if(!paused){move(dt);camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;torch.position.copy(camera.position);torch.position.y+=.12;torch.target.position.copy(camera.position).add(V(-Math.sin(yaw)*5, -.2, -Math.cos(yaw)*5));let best=2.25;near=null;for(const n of interactables){n.mesh.rotation.y+=dt*.65;n.mesh.position.y=1+Math.sin(performance.now()*.002+n.mesh.position.x)*.07;const d=n.mesh.position.distanceTo(camera.position);if(d<best){best=d;near=n}}if(enemy){enemyClock+=dt;const d=enemy.position.distanceTo(camera.position);if(d<10){const dir=V(camera.position.x-enemy.position.x,0,camera.position.z-enemy.position.z).normalize();enemy.position.addScaledVector(dir,dt*(d<3?1.65:1.05));enemy.lookAt(camera.position.x,0,camera.position.z);enemy.position.y=Math.sin(enemyClock*5)*.035;if(d<1.45){damageClock+=dt;if(damageClock>1){health=Math.max(0,health-6);damageClock=0;updateHud();if(health<=0)fail()}}}}if(solved&&camera.position.z< -8.15){paused=true;$('endtitle').textContent='NIGHT '+day+' COMPLETE';$('enddesc').textContent='You survived this part of the estate. The next place is waiting.';$('continue').textContent=day===5?'PLAY AGAIN':'CONTINUE';$('end').classList.remove('hidden')}updateHud()}renderer.render(scene,camera)}
+function loop(){requestAnimationFrame(loop);let dt=Math.min(clock.getDelta(),.04);if(!paused){move(dt);camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;torch.position.copy(camera.position);torch.position.y+=.12;torch.target.position.copy(camera.position).add(V(-Math.sin(yaw)*5, -.2, -Math.cos(yaw)*5));let best=2.25;near=null;for(const n of interactables){n.mesh.rotation.y+=dt*.65;n.mesh.position.y=1+Math.sin(performance.now()*.002+n.mesh.position.x)*.07;const d=n.mesh.position.distanceTo(camera.position);if(d<best){best=d;near=n}}for(const o of room){if(o.userData&&o.userData.dust){const a=o.geometry.attributes.position;for(let i=1;i<a.count;i++){let y=a.getY(i)+dt*.12;if(y>6)y=.4;a.setY(i,y)}a.needsUpdate=true}}if(enemy){enemyClock+=dt;const d=enemy.position.distanceTo(camera.position);if(d<10){const dir=V(camera.position.x-enemy.position.x,0,camera.position.z-enemy.position.z).normalize();enemy.position.addScaledVector(dir,dt*(d<3?1.65:1.05));enemy.lookAt(camera.position.x,0,camera.position.z);enemy.position.y=Math.sin(enemyClock*5)*.045;enemy.rotation.z=Math.sin(enemyClock*2.6)*.025;if(d<1.45){damageClock+=dt;if(damageClock>1){health=Math.max(0,health-6);damageClock=0;updateHud();if(health<=0)fail()}}}}if(solved&&camera.position.z< -8.15){paused=true;$('endtitle').textContent='NIGHT '+day+' COMPLETE';$('enddesc').textContent='You survived this part of the estate. The next place is waiting.';$('continue').textContent=day===5?'PLAY AGAIN':'CONTINUE';$('end').classList.remove('hidden')}updateHud()}renderer.render(scene,camera)}
 build();loop();
 $('begin').onclick=()=>{paused=false;$('start').classList.add('hidden');if(innerWidth>700)renderer.domElement.requestPointerLock?.()};
 $('how').onclick=()=>$('howtext').classList.toggle('hidden');$('continue').onclick=()=>{$('end').classList.add('hidden');if(health<=0){health=100;build()}else if(day===5){day=1;health=100;items=[];build()}else nextDay();paused=false};
